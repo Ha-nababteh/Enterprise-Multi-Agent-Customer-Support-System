@@ -4,7 +4,7 @@
 
 An enterprise-style customer support application that combines specialized AI agents, retrieval-augmented generation (RAG), durable conversation state, semantic memory, input guardrails, human approval, and observability.
 
-The project provides a browser-based support console and a FastAPI backend. It is designed as a complete teaching and prototype system, with synthetic orders and policies, but it can be extended to production integrations.
+The project has two web pages and a FastAPI backend: customers chat on one page, and a signed-in reviewer decides on refunds on the other. It is designed as a complete teaching and prototype system, with synthetic orders and policies, but it can be extended to production integrations.
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
@@ -28,7 +28,7 @@ The project provides a browser-based support console and a FastAPI backend. It i
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Running the Application](#running-the-application)
-- [Using the Support Console](#using-the-support-console)
+- [Using the Application](#using-the-application)
 - [API Reference](#api-reference)
 - [Data Model](#data-model)
 - [Memory and RAG](#memory-and-rag)
@@ -47,13 +47,13 @@ The project provides a browser-based support console and a FastAPI backend. It i
 
 ## Screenshots
 
-**Arabic interface.** The assistant answers from the order database and company policies, and the activity panel shows each agent step. The interface switches between English and Arabic, including right-to-left layout.
+**Customer chat.** The assistant answers from the order database and the store policies. A refund request goes to a person, and the answer appears in the same chat.
 
-![Arabic support console answering order and return policy questions](docs/support-console-arabic.png)
+![Arabic customer chat with a refund request waiting for a reviewer](docs/customer-chat.png)
 
-**Refund review.** The workflow pauses until a person approves or rejects the refund. The card shows the order status, advice based on company policy, and the policy text.
+**Review desk.** A signed-in reviewer sees the request, advice based on store policy, the policy text, and each agent step behind the conversation.
 
-![Refund of $210.00 for ORD-1010 waiting for approval](docs/support-console-approval.png)
+![Review desk showing an $89.00 refund request for ORD-1008](docs/review-desk.png)
 
 ---
 
@@ -69,7 +69,9 @@ The project provides a browser-based support console and a FastAPI backend. It i
 - **NeMo and deterministic input guardrails**
 - **Agent execution event tracing**
 - **FastAPI REST API**
-- **Responsive support console** with live agent activity, saved cases, and dark mode
+- **Separate customer chat and review desk**, both responsive, with dark mode
+- **Customer accounts**, so people see and change only their own orders and conversations. Guests can still ask about store policy
+- **Reviewer sign-in** enforced on the server, so customers cannot approve their own refunds
 - **English and Arabic** conversations and interface
 - **GlassFlow Rius observability integration**
 - **Idempotent database and knowledge seeding**
@@ -84,9 +86,12 @@ The application follows this end-to-end flow:
 ```text
 Browser
   |
-  | Customer chat or approval action
+  | Customer chat (/) or review desk (/review)
   v
 FastAPI
+  |
+  +--> Customer sign-in, with orders and conversations limited to their owner
+  +--> Reviewer sign-in for the review desk and approvals
   |
   +--> NeMo / deterministic guardrails
   |
@@ -184,16 +189,25 @@ Enterprise-Multi-Agent-Customer-Support-System/
 │   │   ├── facts.py             # User-declared fact extraction
 │   │   ├── guardrails.py        # Deterministic and NeMo validation
 │   │   ├── llm.py               # Nova Lite response generation
-│   │   └── memory.py            # Pinecone indexes and semantic memory
+│   │   ├── language.py          # Arabic detection and order-number parsing
+│   │   ├── memory.py            # Pinecone indexes and semantic memory
+│   │   ├── customer_auth.py     # Customer passwords and sessions
+│   │   ├── limiter.py           # Limit on wrong passwords
+│   │   └── reviewer_auth.py     # Reviewer password and session cookie
 │   ├── static/
-│   │   ├── app.js               # Chat and approval browser logic
-│   │   └── style.css            # Support console styles
+│   │   ├── common.js            # Shared by both pages
+│   │   ├── customer.js          # Customer chat
+│   │   ├── i18n.js              # English and Arabic interface text
+│   │   ├── review.js            # Review desk
+│   │   └── style.css            # Styles for both pages
 │   ├── templates/
-│   │   └── index.html           # Main web interface
+│   │   ├── index.html           # Customer chat
+│   │   └── review.html          # Review desk
 │   ├── config.py                # Environment-backed settings
 │   ├── db.py                    # PostgreSQL schema and operations
 │   └── main.py                  # FastAPI application and API routes
 ├── data/
+│   ├── customers.json           # Demo customers and the orders they own
 │   ├── orders.json              # Synthetic order seed data
 │   └── policies.json            # Company policy seed data
 ├── docs/
@@ -203,10 +217,12 @@ Enterprise-Multi-Agent-Customer-Support-System/
 ├── rails/
 │   ├── config.yml               # NeMo configuration
 │   └── rails.co                 # NeMo input flow
+├── tests/                       # Offline automated tests
 ├── Dockerfile
 ├── LICENSE
 ├── README.md
 ├── requirements.txt
+├── requirements-dev.txt         # Adds the test tools
 ├── project_structure.py         # Scaffold utility
 └── test.py                      # Manual Bedrock smoke test
 ```
@@ -299,6 +315,12 @@ RIUS_CAPTURE_CONTENT=false
 
 # Input guardrail mode
 ENABLE_NEMO=true
+
+# Password for the review desk
+REVIEWER_PASSWORD=choose-a-long-password
+
+# Password shared by the demo customers
+DEMO_CUSTOMER_PASSWORD=choose-another-long-password
 ```
 
 ### Environment Variable Reference
@@ -320,6 +342,8 @@ ENABLE_NEMO=true
 | `RIUS_SERVICE_NAME` | No | `enterprise-multi-agent` | Rius service name |
 | `RIUS_CAPTURE_CONTENT` | No | `false` | Whether Rius captures request content |
 | `ENABLE_NEMO` | No | `true` | Enables NeMo input guardrail classification |
+| `REVIEWER_PASSWORD` | For refunds | — | Password for `/review`. Without it nobody can sign in, so refunds stay pending. Changing it ends every session |
+| `DEMO_CUSTOMER_PASSWORD` | For orders | — | Password shared by the customers in `data/customers.json`. Without it customers can only chat as guests |
 
 The application exits if `DATABASE_URL` is missing. Pinecone and Bedrock must also be available because policy seeding occurs during startup.
 
@@ -337,7 +361,8 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 Open:
 
-- Customer console: http://localhost:8000
+- Customer chat: http://localhost:8000
+- Review desk: http://localhost:8000/review
 - Health check: http://localhost:8000/api/health
 - API documentation: http://localhost:8000/docs
 - Alternative API documentation: http://localhost:8000/redoc
@@ -355,15 +380,23 @@ If startup validation fails, the server raises an error instead of silently cont
 
 ---
 
-## Using the Support Console
+## Using the Application
 
-1. Open the support console.
-2. Ask a status, policy, memory, or refund question in English or Arabic, or select an order in the sidebar to check its status or request a refund.
-3. Follow each step in **Agent activity**.
-4. When a refund requires review, use **Approve refund** or **Reject**.
-5. Select **New case** to start another conversation. Earlier ones stay under **Recent cases** in the same browser.
+**As a customer**, open `/` and ask in English or Arabic. Guests can ask about store policy. To ask about an order or request a refund, sign in with `DEMO_CUSTOMER_PASSWORD` and one of the demo accounts:
 
-Example flow:
+| Email | Orders |
+|---|---|
+| `sara@example.com` | ORD-1001, ORD-1002, ORD-1003, ORD-1008 |
+| `omar@example.com` | ORD-1004, ORD-1005, ORD-1006, ORD-1007 |
+| `lina@example.com` | ORD-1009, ORD-1010 |
+
+An order that belongs to someone else is reported as not found. When a refund needs a person, the chat shows that it is being reviewed, and the answer appears there by itself.
+
+**As a reviewer**, open `/review` and sign in with `REVIEWER_PASSWORD`. Requests appear under **Waiting for you**. Open one to see the conversation, the policy advice and the **Agent activity**, then select **Approve refund** or **Reject**.
+
+To try both sides on one computer, open the two pages in separate windows.
+
+Example flow, signed in as Lina:
 
 ```text
 Customer: My order ORD-1010 is lost. Can I get a refund?
@@ -391,19 +424,31 @@ Refund approval changes the demonstration database only. No real payment gateway
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/` | Customer support console |
+| `GET` | `/` | Customer chat |
+| `GET` | `/review` | Review desk |
 
-### Chat and Approval
+### Customer
+
+Guests can call these endpoints, but orders and refunds need a customer session. A conversation that belongs to a customer returns `404` to everyone else.
 
 | Method | Endpoint | Body | Description |
 |---|---|---|---|
-| `POST` | `/api/chat` | `{"question":"...","thread_id":"optional"}` | Starts or continues a support conversation |
-| `POST` | `/api/approve` | `{"thread_id":"...","approved":true}` | Resolves a pending human refund approval |
+| `POST` | `/api/login` | `{"email":"...","password":"..."}` | Signs in and sets the session cookie |
+| `POST` | `/api/logout` | | Ends the session |
+| `GET` | `/api/me` | | The signed-in customer and their orders |
+| `POST` | `/api/chat` | `{"question":"...","thread_id":"optional, 16 to 64 characters"}` | Starts or continues a conversation |
+| `GET` | `/api/conversation/{thread_id}` | | Messages, and whether a refund is being reviewed |
+| `GET` | `/api/health` | | Basic application and index status |
+| `GET` | `/api/knowledge` | | Titles of the seeded policy documents |
 
 Example:
 
 ```bash
-curl -X POST http://localhost:8000/api/chat \
+curl -c cookies.txt -X POST http://localhost:8000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"sara@example.com","password":"your-demo-password"}'
+
+curl -b cookies.txt -X POST http://localhost:8000/api/chat \
   -H "Content-Type: application/json" \
   -d '{"question":"Where is ORD-1002?"}'
 ```
@@ -414,40 +459,37 @@ Successful chat response:
 {
   "thread_id": "8bd2d84f-1f4e-49ef-9cda-a00a3cece4d0",
   "status": "completed",
-  "answer": "Order ORD-1002 status: Delayed. Amount: $129.00."
+  "answer": "Order ORD-1002 status: Delayed. Amount: $129.00.",
+  "sign_in": false
 }
 ```
 
-Approval-required response:
+`sign_in` is `true` when a guest asks for something that needs an account.
+
+Response when a refund needs a person. The policy advice is not included:
 
 ```json
 {
   "thread_id": "8bd2d84f-1f4e-49ef-9cda-a00a3cece4d0",
-  "status": "approval_required",
-  "approval": {
-    "type": "refund_approval",
-    "request_id": "refund-request-id",
-    "order_id": "ORD-1010",
-    "amount": 210.0,
-    "reason": "A human reviewer must approve this refund request."
-  }
+  "status": "under_review",
+  "review": { "order_id": "ORD-1010", "amount": 210.0 }
 }
 ```
 
-### Information and Diagnostics
+### Reviewer
+
+Every endpoint here except sign-in and sign-out returns `401` without a reviewer session.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/health` | Basic application and index status |
-| `GET` | `/api/knowledge` | Seeded policy documents |
-| `GET` | `/api/orders` | Synthetic order records |
-| `GET` | `/api/history/{thread_id}` | Conversation history |
-| `GET` | `/api/memory/{thread_id}` | Explicitly extracted facts for a thread |
+| `POST` | `/api/review/login` | Signs in with `{"password":"..."}` and sets the session cookie |
+| `POST` | `/api/review/logout` | Clears the session cookie |
+| `GET` | `/api/review/desk` | Waiting refunds, recent conversations and orders |
+| `GET` | `/api/review/case/{thread_id}` | One conversation with its pending approval, agent steps and facts |
+| `POST` | `/api/approve` | Decides a refund with `{"thread_id":"...","approved":true}` |
 | `GET` | `/api/events/{thread_id}` | Agent execution event trace |
-| `GET` | `/api/approval/{thread_id}` | Pending refund approval with the relevant policies, or `null` |
+| `GET` | `/api/memory/{thread_id}` | Explicitly extracted facts for a conversation |
 | `GET` | `/api/refund-requests/{thread_id}` | Refund requests and decisions |
-
-The orders, memory, refund, and history endpoints expose teaching/demo data without authentication. They must be protected before deployment to an internet-facing environment.
 
 ---
 
@@ -457,7 +499,10 @@ PostgreSQL tables created by `app/db.py`:
 
 | Table | Purpose |
 |---|---|
-| `orders` | Synthetic order records and refund state |
+| `customers` | Demo customers with salted password hashes |
+| `customer_sessions` | Digests of active customer session tokens |
+| `conversation_owners` | The customer each conversation belongs to |
+| `orders` | Synthetic order records, their owner and refund state |
 | `messages` | Thread conversation history |
 | `events` | Supervisor, agent, approval, and error events |
 | `refund_requests` | Pending and completed refund decisions |
@@ -466,7 +511,7 @@ PostgreSQL tables created by `app/db.py`:
 
 LangGraph also creates its own PostgreSQL checkpoint tables for durable workflow state.
 
-The seed data is loaded from [data/orders.json](data/orders.json) and [data/policies.json](data/policies.json). Inserts use `ON CONFLICT DO NOTHING`, so existing records are not automatically overwritten.
+The seed data is loaded from [data/customers.json](data/customers.json), [data/orders.json](data/orders.json) and [data/policies.json](data/policies.json). Existing orders are never overwritten. Policies are updated from the file each time the server starts, so edit them there.
 
 ---
 
@@ -474,7 +519,7 @@ The seed data is loaded from [data/orders.json](data/orders.json) and [data/poli
 
 ### Policy RAG
 
-Company policy documents are embedded with Amazon Titan and stored in the `company-policy` Pinecone namespace. Policy questions retrieve the closest passages and the policy agent is instructed to answer only from those passages.
+Company policy documents are embedded with Amazon Titan and stored in the `company-policy` Pinecone namespace. Each policy message is first rewritten as a full question using the conversation, so follow-ups such as "what is the policy?" find the right passages. Policy questions retrieve the closest passages and the policy agent is instructed to answer only from those passages.
 
 ### Explicit Memory
 
@@ -509,12 +554,15 @@ Guardrails block unsafe input before LangGraph execution. They do not generate t
 Additional safety behavior includes:
 
 - Maximum chat length of 2,000 characters
+- Orders loaded only for the customer who owns them, checked in the database query rather than by the model
+- Refund decisions and internal data only for a signed-in reviewer
+- Expiring, HTTP-only session cookies, and a limit on wrong passwords
 - Pending-approval lock preventing another chat message in the same thread
 - Policy answers grounded in retrieved passages
 - Memory answers grounded in explicit facts and history
 - Event logging for blocked requests and workflow failures
 
-Guardrails are only part of a production security strategy. Add authentication, authorization, rate limits, secret management, audit logging, tenant isolation, and network controls before exposing the system publicly.
+Guardrails are only part of a production security strategy. Add customer registration and password reset, individual reviewer accounts, rate limits, secret management, audit logging, tenant isolation, and network controls before exposing the system publicly.
 
 ---
 
@@ -526,10 +574,11 @@ The refund workflow pauses at the approval node instead of deciding automaticall
 Customer request
   -> Create or reuse pending refund request
   -> LangGraph interrupt
-  -> Reviewer approves or rejects
+  -> Customer sees that a person is reviewing the request
+  -> Signed-in reviewer approves or rejects on the review desk
   -> Resume workflow
   -> Update refund request and order state
-  -> Return final answer
+  -> The answer appears in the customer chat
 ```
 
 Refund decisions follow these rules:
@@ -556,11 +605,7 @@ The application records structured events for:
 - Answer generation
 - Chat, guardrail, and approval failures
 
-Retrieve a thread trace through:
-
-```text
-GET /api/events/{thread_id}
-```
+The review desk shows these steps under **Agent activity**. A signed-in reviewer can also read them from `GET /api/events/{thread_id}`.
 
 When `RIUS_API_KEY` is configured, the application initializes GlassFlow Rius at startup and observes chat and approval operations. Set `RIUS_CAPTURE_CONTENT=true` only when content capture is approved by your privacy and security policy.
 
@@ -568,7 +613,14 @@ When `RIUS_API_KEY` is configured, the application initializes GlassFlow Rius at
 
 ## Testing and Verification
 
-There is currently no full automated test suite. Use the following manual and smoke-test checks.
+### Automated tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests
+```
+
+The tests run offline, without a database or cloud keys. They check that customers cannot see each other's orders, reach internal data or approve refunds, that sessions cannot be forged, and that messages take the right path through the agents. They do not measure the quality of model replies.
 
 ### Run the Bedrock chat smoke test
 
@@ -584,8 +636,13 @@ This sends a simple capital-of-France question to the configured Bedrock chat mo
 # Health
 curl http://localhost:8000/api/health
 
+# Sign in as a demo customer
+curl -c cookies.txt -X POST http://localhost:8000/api/login \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"sara@example.com\",\"password\":\"your-demo-password\"}"
+
 # Order lookup
-curl -X POST http://localhost:8000/api/chat \
+curl -b cookies.txt -X POST http://localhost:8000/api/chat \
   -H "Content-Type: application/json" \
   -d "{\"question\":\"Where is ORD-1002?\"}"
 
@@ -595,9 +652,9 @@ curl -X POST http://localhost:8000/api/chat \
   -d "{\"question\":\"What is the damaged item policy?\"}"
 
 # Refund approval flow
-curl -X POST http://localhost:8000/api/chat \
+curl -b cookies.txt -X POST http://localhost:8000/api/chat \
   -H "Content-Type: application/json" \
-  -d "{\"question\":\"Refund ORD-1010\"}"
+  -d "{\"question\":\"Refund ORD-1008\"}"
 ```
 
 For reliable verification, test:
@@ -607,6 +664,7 @@ For reliable verification, test:
 - Duplicate pending refund requests
 - Rejecting and approving the same request
 - Memory isolation between two thread IDs
+- One customer asking for another customer's order
 - Prompt-injection and secret-disclosure inputs
 - Pinecone index recreation
 - Database and workflow-checkpoint recovery after restart
@@ -617,15 +675,15 @@ For reliable verification, test:
 
 Before production deployment:
 
-- Add authentication and role-based reviewer authorization
-- Protect `/api/orders`, `/api/approval`, `/api/memory`, `/api/history`, `/api/refund-requests`, and `/api/events`
+- Replace the shared demo password with registration, individual passwords and password reset
+- Replace the shared reviewer password with individual accounts and roles
 - Use HTTPS and a secret manager
 - Restrict database and Pinecone network access
 - Configure CORS for approved frontend origins
 - Add rate limiting and request quotas
 - Use a real payment and refund provider
 - Replace synthetic order data with an order-management integration
-- Add customer identity and tenant isolation
+- Add tenant isolation if several stores share the system
 - Add retention policies for messages, events, facts, and audit logs
 - Pin or validate model versions
 - Run automated integration tests in CI
@@ -664,7 +722,11 @@ Set `ENABLE_NEMO=false` only for diagnostic or development use. The application 
 
 ### Chat remains in approval state
 
-Do not send a second chat message until `/api/approve` is called for the existing thread.
+The conversation is waiting for a reviewer. Sign in at `/review` and decide on the request.
+
+### The review desk says to set `REVIEWER_PASSWORD`
+
+Add it to `.env` and restart the server.
 
 ---
 
@@ -672,14 +734,13 @@ Do not send a second chat message until `/api/approve` is called for the existin
 
 Potential production extensions include:
 
-- Automated test suite
-- Authentication and role-based access control
+- Automated tests for model replies
+- Customer registration and individual reviewer accounts
 - Live payment-provider integration
 - Live order and CRM integrations
 - Ticket creation and agent handoff
 - More languages beyond English and Arabic
 - Streaming model responses
-- Admin and reviewer dashboards
 - Redis or managed cache
 - Kubernetes or managed container deployment
 - Per-tenant memory partitions

@@ -1,0 +1,5 @@
+[
+  {"email": "sara@example.com", "name": "Sara", "name_ar": "سارة", "orders": ["ORD-1001", "ORD-1002", "ORD-1003", "ORD-1008"]},
+  {"email": "omar@example.com", "name": "Omar", "name_ar": "عمر", "orders": ["ORD-1004", "ORD-1005", "ORD-1006", "ORD-1007"]},
+  {"email": "lina@example.com", "name": "Lina", "name_ar": "لينا", "orders": ["ORD-1009", "ORD-1010"]}
+]

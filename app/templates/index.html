@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Support Console</title>
+<title>Store support</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 10h14v9H15l-4 4v-4H9z' fill='white'/%3E%3C/svg%3E">
 <script>
   // Set theme, language and direction before first paint so the page does not flash.
@@ -11,7 +11,7 @@
   let l; try { l = localStorage.getItem('lang'); } catch {}
   if ((l || navigator.language).startsWith('ar')) { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
 </script>
-<link rel="stylesheet" href="/static/style.css?v=10">
+<link rel="stylesheet" href="/static/style.css?v=13">
 </head>
 <body>
 <svg hidden>
@@ -24,93 +24,65 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 
-<div class="app">
-  <aside class="sidebar" id="sidebar" data-label="sidebarLabel">
-    <div class="brand">
-      <span class="logo"><svg class="icon"><use href="#i-chat"/></svg></span>
-      <span class="brand-name" data-text="appName">Support Console</span>
-      <button class="icon-btn drawer-close" data-close data-label="closeSidebar"><svg class="icon"><use href="#i-close"/></svg></button>
-    </div>
-    <button class="btn btn-primary btn-block" id="new"><svg class="icon"><use href="#i-plus"/></svg><span data-text="newCase">New case</span></button>
-    <div class="side-scroll">
-      <section id="casesSection" hidden>
-        <h2 class="label" data-text="recentCases">Recent cases</h2>
-        <ul class="cases" id="cases"></ul>
-      </section>
-      <section>
-        <h2 class="label" data-text="orders">Orders</h2>
-        <ul class="orders" id="orders"><li class="muted pad" data-text="loadingOrders">Loading orders…</li></ul>
-      </section>
-    </div>
-    <div class="health" id="health"><span class="dot"></span><span id="healthText">Connecting…</span></div>
-  </aside>
-
+<div class="shop">
+  <header class="topbar">
+    <span class="logo"><svg class="icon"><use href="#i-chat"/></svg></span>
+    <h1 class="brand-name" data-text="appName">Store support</h1>
+    <span class="customer-name" id="customerName" dir="auto" hidden></span>
+    <button class="lang-btn-like" id="account" type="button">Sign in</button>
+    <button class="btn" id="new" type="button" data-label="newChat"><svg class="icon"><use href="#i-plus"/></svg><span data-text="newChat">New chat</span></button>
+      <button class="lang-btn" type="button"></button>
+      <button class="icon-btn theme-btn" type="button" data-label="switchTheme"><svg class="icon"><use href="#i-theme"/></svg></button>
+  </header>
   <main class="main">
-    <header class="topbar">
-      <button class="icon-btn only-small" data-open="sidebar" data-label="openSidebar"><svg class="icon"><use href="#i-menu"/></svg></button>
-      <div class="case-head">
-        <h1 id="caseTitle" dir="auto">New case</h1>
-        <span class="badge" id="caseState">Ready</span>
-      </div>
-      <button class="lang-btn" id="lang"></button>
-      <button class="icon-btn" id="theme" data-label="switchTheme"><svg class="icon"><use href="#i-theme"/></svg></button>
-      <button class="icon-btn only-medium" data-open="trace" data-label="openTrace"><svg class="icon"><use href="#i-activity"/></svg></button>
-    </header>
-
     <div class="scroll" id="scroll">
       <div class="column">
         <section class="welcome" id="welcome">
-          <h2 data-text="welcomeTitle">How can we help this customer?</h2>
-          <p data-text="welcomeText">Ask about an order, a policy or a refund. Refunds always wait for a reviewer.</p>
+          <h2 data-text="welcomeTitle">How can we help?</h2>
+          <p data-text="welcomeText"></p>
+          <section class="my-orders" id="ordersSection" hidden>
+            <h3 class="label" data-text="yourOrders"></h3>
+            <ul id="orders"></ul>
+          </section>
           <div class="suggestions" id="suggestions"></div>
         </section>
         <div class="messages" id="chat" role="log" aria-live="polite"></div>
+        <div class="working" id="working" role="status" hidden><span class="spinner"></span><span id="workingText"></span></div>
+        <section class="under-review" id="review" role="status" hidden>
+          <span class="spinner"></span>
+          <div><h2 data-text="reviewTitle"></h2><p id="reviewText"></p></div>
+        </section>
       </div>
     </div>
-
     <div class="dock">
       <div class="column">
-        <section class="approval" id="approval" aria-labelledby="approvalTitle" hidden>
-          <div class="approval-body">
-            <h2 id="approvalTitle" data-text="approvalTitle">Refund needs your review</h2>
-            <p id="approvalText"></p>
-          </div>
-          <div class="approval-amount" id="approvalAmount"></div>
-          <p class="guidance" id="guidance" hidden><span class="badge" id="guidanceBadge"></span><span id="guidanceText"></span></p>
-          <div class="approval-policies" id="policySection" hidden>
-            <h3 id="policyTitle" data-text="policyTitle">Relevant policies</h3>
-            <div class="policies" id="policies" tabindex="0" role="region" aria-labelledby="policyTitle"></div>
-          </div>
-          <div class="approval-actions">
-            <button class="btn" id="no" data-text="reject">Reject</button>
-            <button class="btn btn-primary" id="yes" data-text="approve">Approve refund</button>
-          </div>
-        </section>
         <form class="composer" id="form">
           <textarea id="question" rows="1" maxlength="2000" data-label="message" required></textarea>
           <button class="send" id="send" data-label="send" disabled><svg class="icon"><use href="#i-send"/></svg></button>
         </form>
-        <p class="fineprint" data-text="fineprint">Demo data. Approving a refund updates the order record and moves no real money.</p>
+        <p class="fineprint" data-text="fineprint"></p>
       </div>
     </div>
   </main>
-
-  <aside class="trace" id="trace" data-label="trace">
-    <div class="trace-head">
-      <h2 data-text="trace">Agent activity</h2>
-      <button class="icon-btn drawer-close" data-close data-label="closeTrace"><svg class="icon"><use href="#i-close"/></svg></button>
-    </div>
-    <div class="trace-scroll">
-      <section id="factsSection" hidden>
-        <h3 class="label" data-text="remembered">Remembered in this case</h3>
-        <dl class="facts" id="facts"></dl>
-      </section>
-      <div id="events"></div>
-    </div>
-  </aside>
-  <div class="backdrop" data-close></div>
 </div>
-<script src="/static/i18n.js?v=10"></script>
-<script src="/static/app.js?v=10"></script>
+
+<dialog class="login" id="login" aria-labelledby="loginTitle">
+  <form id="loginForm">
+    <h1 id="loginTitle" data-text="signIn">Sign in</h1>
+    <p class="muted" data-text="customerSignInText"></p>
+    <label for="email" data-text="email">Email</label>
+    <input id="email" type="email" autocomplete="username" dir="ltr" required>
+    <label for="password" data-text="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" dir="ltr" required aria-describedby="loginError">
+    <p class="login-error" id="loginError" role="alert" hidden></p>
+    <div class="login-actions">
+      <button class="btn btn-primary" id="signIn" data-text="signIn">Sign in</button>
+      <button class="btn" id="closeLogin" type="button" data-text="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<script src="/static/i18n.js?v=13"></script>
+<script src="/static/common.js?v=13"></script>
+<script src="/static/customer.js?v=13"></script>
 </body>
 </html>

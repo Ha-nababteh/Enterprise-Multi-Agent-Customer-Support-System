@@ -39,34 +39,29 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .btn-block { width: 100%; }
 .icon-btn { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 9px; background: none; color: var(--muted); }
 .icon-btn:hover { background: var(--hover); color: var(--text); }
-.lang-btn { min-height: 38px; padding: 0 11px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; }
-.lang-btn:hover { background: var(--hover); color: var(--text); }
+.lang-btn, .lang-btn-like { min-height: 38px; padding: 0 11px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+.lang-btn:hover, .lang-btn-like:hover { background: var(--hover); color: var(--text); }
 .only-small, .only-medium, .drawer-close { display: none; }
 
 /* Sidebar */
 .sidebar { display: flex; flex-direction: column; min-height: 0; padding: 14px 12px 0; background: var(--side); border-inline-end: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; height: 36px; margin: 0 4px 14px; }
 .brand-name { flex: 1; font-weight: var(--strong); font-size: 16px; }
-.logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--on-accent); }
+.logo { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--on-accent); }
 .side-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 18px -12px 0; padding: 0 12px 12px; }
 .side-scroll section + section { margin-top: 20px; }
-.cases button, .order-row { display: flex; align-items: center; width: 100%; border: 0; border-radius: 8px; background: none; padding: 8px; text-align: start; }
-.cases button { display: block; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.cases button:hover, .order-row:hover { background: var(--hover); }
-.cases button[aria-current=true] { background: var(--accent-soft); font-weight: 600; }
-.order-row { justify-content: space-between; gap: 8px; font-size: 14px; }
+.order-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; font-size: 14px; text-align: start; }
+button.order-row:hover { background: var(--hover); }
+button.order-row[aria-current=true] { background: var(--accent-soft); font-weight: 600; }
+.clip { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.label-count { display: flex; align-items: center; justify-content: space-between; }
+.signout { margin: 10px 0 12px; }
 .order-id { display: block; font-weight: 600; }
 .order-amount { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.order-actions { display: flex; gap: 6px; padding: 2px 8px 10px; }
-.order-actions .btn { flex: 1; min-height: 34px; padding: 4px 8px; font-size: 13px; }
-.health { display: flex; align-items: center; gap: 8px; margin: 0 -12px; padding: 12px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.health.ok .dot { background: var(--ok); }
-.health.bad .dot { background: var(--bad); }
 
-/* Right-to-left. Case titles set their own direction, so align them by hand. */
+/* Right-to-left. Conversation titles set their own direction, so align them by hand. */
 :root[dir=rtl] { --dir: -1; --strong: 700; }
-:root[dir=rtl] .cases button { text-align: right; }
+:root[dir=rtl] .clip { text-align: right; }
 :root[dir=rtl] .welcome h2 { letter-spacing: 0; }
 
 /* Badges */
@@ -127,6 +122,41 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .send:disabled { background: var(--hover); color: var(--muted); opacity: 1; }
 .fineprint { margin-top: 9px; text-align: center; color: var(--muted); font-size: 12.5px; }
 
+.desk-notice { margin-bottom: 10px; padding: 9px 14px; border-radius: 10px; background: var(--bad-soft); color: var(--bad); font-size: 14px; }
+
+/* Customer page */
+.shop { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.shop .main { flex: 1; }
+.shop .topbar { gap: 10px; padding-inline: 20px 14px; }
+.shop h1 { font-size: 16px; white-space: nowrap; }
+.shop .working { padding-bottom: 26px; }
+.under-review { display: flex; gap: 14px; margin-bottom: 26px; padding: 16px 18px; border: 1px solid var(--warn-line); border-radius: 13px; background: var(--warn-soft); }
+.under-review .spinner { margin-top: 4px; border-color: var(--warn-line); border-top-color: var(--warn); }
+.under-review h2 { font-size: 16px; font-weight: var(--strong); }
+.under-review p { color: var(--muted); }
+
+#account { white-space: nowrap; }
+.customer-name { font-weight: 600; font-size: 14px; white-space: nowrap; }
+.my-orders { margin-bottom: 26px; }
+.my-orders li + li { border-top: 1px solid var(--line); }
+.my-orders .order-row { min-height: 48px; border-radius: 0; }
+
+/* Sign-in: a full page for reviewers, a dialog for customers */
+dialog.login { min-height: 0; margin: auto; padding: 0; border: 0; border-radius: 15px; background: none; color: inherit; }
+dialog.login:not([open]) { display: none; }
+dialog.login::backdrop { background: #0007; }
+dialog.login h1 { margin-top: 0; }
+.login-actions { display: flex; gap: 8px; }
+.login-actions .btn { flex: 1; padding-inline: 8px; white-space: nowrap; }
+div.login { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 72px 20px; background: var(--side); }
+.login-tools { position: absolute; top: 12px; inset-inline-end: 14px; display: flex; gap: 4px; }
+.login form { width: min(380px, 100%); padding: 30px; border: 1px solid var(--line); border-radius: 15px; background: var(--raised); box-shadow: var(--shadow); }
+.login h1 { margin: 16px 0 4px; font-size: 23px; font-weight: var(--strong); }
+.login label { display: block; margin: 22px 0 6px; font-size: 14px; font-weight: 600; }
+.login input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: inherit; font: inherit; }
+.login-error { margin-top: 8px; color: var(--bad); font-size: 14px; }
+.login .btn { margin-top: 18px; min-height: 42px; }
+
 /* Agent activity */
 .trace { display: flex; flex-direction: column; min-height: 0; background: var(--side); border-inline-start: 1px solid var(--line); }
 .trace-head { display: flex; align-items: center; justify-content: space-between; height: 60px; flex: none; padding-inline: 20px 12px; border-bottom: 1px solid var(--line); }
@@ -166,6 +196,10 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .sidebar { position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 6; width: min(300px, 86vw); visibility: hidden; transform: translateX(calc(-100% * var(--dir))); transition: transform .2s, visibility .2s; }
   .app[data-drawer=sidebar] .sidebar { visibility: visible; transform: none; }
   .topbar { padding: 0 8px; }
+  .shop #new span, .customer-name { display: none; }
+  .shop .topbar { gap: 2px; }
+  .shop .topbar .logo { display: none; }
+  .login form { padding: 24px 20px; }
   .column { padding: 0 16px; }
   .welcome { padding-top: 5vh; }
   .welcome h2 { font-size: 23px; }

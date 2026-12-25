@@ -89,7 +89,7 @@ This is an illustrative path. Actual routing depends on the request and refund r
 |---|---|---|
 | 16 | `app/templates/index.html` | Build the customer chat interface. |
 | 17 | `app/static/style.css` | Style the chat window and approval panel. |
-| 18 | `app/static/app.js` | Call FastAPI, display responses, preserve conversation IDs, and handle HITL buttons. |
+| 18 | `app/static/customer.js`, `app/static/review.js` | Customer chat, and the review desk with the HITL buttons. |
 
 **Example:** A customer requests a refund; when LangGraph pauses, the interface shows Approve and Reject controls for a reviewer.
 
