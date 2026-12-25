@@ -22,13 +22,10 @@ _BLOCK_PATTERNS = (
 
 @lru_cache(maxsize=1)
 def get_rails():
-    from langchain_aws import ChatBedrock
     from nemoguardrails import LLMRails, RailsConfig
-    from app.services.aws_client import bedrock_runtime_client
+    from app.services.llm import chat_model
     cfg = RailsConfig.from_path(str(Path(__file__).resolve().parents[2] / 'rails'))
-    llm = ChatBedrock(client=bedrock_runtime_client(), model_id=settings.bedrock_chat_model,
-                     region_name=settings.aws_region, model_kwargs={'temperature': 0})
-    return LLMRails(cfg, llm=llm)
+    return LLMRails(cfg, llm=chat_model())
 
 def validate(text):
     if len(text) > 2000:
