@@ -4,7 +4,7 @@
 
 An enterprise-style customer support application that combines specialized AI agents, retrieval-augmented generation (RAG), durable conversation state, semantic memory, input guardrails, human approval, and observability.
 
-The project has two web pages and a FastAPI backend: customers chat on one page, and a signed-in reviewer decides on refunds on the other. It is designed as a complete teaching and prototype system, with synthetic orders and policies, but it can be extended to production integrations.
+The project has two web pages and a FastAPI backend: customers chat on one page, and a signed-in reviewer decides on refunds on the other. It runs on synthetic orders and policies, and can be extended to production integrations.
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
