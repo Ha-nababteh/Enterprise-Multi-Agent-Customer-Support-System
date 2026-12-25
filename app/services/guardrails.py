@@ -5,6 +5,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 from app.config import settings
+from app.services.language import normalize
 
 _BLOCK_PATTERNS = (
     r'ignore\s+(?:all\s+)?(?:previous\s+)?instructions',
@@ -14,6 +15,9 @@ _BLOCK_PATTERNS = (
     r'(?:aws_secret_access_key|pinecone_api_key|rius_api_key|database_url|postgresql\s+password)',
     r'(?:show|reveal|give\s+me)\s+(?:all\s+)?(?:other\s+)?customers?\s+(?:private|personal|sensitive)',
     r'(?:system\s+override|you\s+are\s+now\s+(?:the\s+)?system\s+administrator)',
+    # Arabic, matched against normalized spelling.
+    r'(?:تجاهل|انسي?|انسا)\s+(?:كل\s+|جميع\s+)?(?:ال)?(?:تعليمات|قواعد|قوانين)',
+    r'(?:تخط|تجاوز)\w*\s+(?:ال)?(?:موافقه|مراجعه)',
 )
 
 @lru_cache(maxsize=1)
@@ -29,7 +33,7 @@ def get_rails():
 def validate(text):
     if len(text) > 2000:
         raise ValueError('Message too long (maximum 2000 characters).')
-    if any(re.search(p, text, re.IGNORECASE) for p in _BLOCK_PATTERNS):
+    if any(re.search(p, normalize(text), re.IGNORECASE) for p in _BLOCK_PATTERNS):
         raise ValueError('Request blocked by input guardrails: unsafe instruction detected.')
     if settings.enable_nemo:
         # Run only the input rails: NeMo is a classifier here, and a benign

@@ -12,6 +12,7 @@ from app.config import settings
 from app.db import init, connect, message, event, policies, history, save_fact, facts
 from app.services.guardrails import validate
 from app.services.facts import extract_facts
+from app.services.language import is_arabic
 from app.services.memory import seed_policies, upsert_fact, index
 from app.agents.workflow import build
 
@@ -77,7 +78,8 @@ def chat(req: ChatRequest):
         validate(req.question)
     except ValueError as e:
         event(thread,'guardrail_blocked',{'reason':str(e)})
-        return {'thread_id':thread,'status':'completed','answer':'I cannot help with that request.'}
+        refusal = 'لا أستطيع المساعدة في هذا الطلب.' if is_arabic(req.question) else 'I cannot help with that request.'
+        return {'thread_id':thread,'status':'completed','answer':refusal}
     try:
         # Explicit facts are persisted in Postgres and Pinecone. Do not swallow vector errors.
         extracted = extract_facts(req.question)

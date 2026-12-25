@@ -1,1 +1,107 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enterprise Multi-Agent Support</title><link rel="stylesheet" href="/static/style.css"></head><body><div class="shell"><header><div><h1>Enterprise Multi-Agent Support</h1><p>LangGraph · Bedrock · Pinecone · Human approval</p></div><span class="tag">Customer support console</span></header><main><section class="panel"><h2>Customer chat</h2><div id="chat" class="chat"><div class="bubble ai">Welcome! Try: “Where is ORD-1002?” or “Refund ORD-1002”.</div></div><div id="approval" class="approval hidden"><strong>Human review required</strong><p id="approvalText"></p><button id="yes">Approve refund</button><button id="no" class="secondary">Reject</button></div><form id="form"><input id="question" placeholder="Ask about ORD-1002..." maxlength="2000" required><button id="send">Send</button></form><button id="new" class="link">Start new case</button></section><aside class="panel"><h2>Agent execution trace</h2><div id="events" class="events">Agent events will appear here.</div><div class="hint">10 example orders are seeded from data/orders.json. Policy documents are seeded from data/policies.json. Visit /api/knowledge and /api/orders to inspect demo records. Refunds modify demo data only.</div></aside></main></div><script src="/static/app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Support Console</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 10h14v9H15l-4 4v-4H9z' fill='white'/%3E%3C/svg%3E">
+<script>
+  // Set the theme before first paint so the page does not flash.
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<link rel="stylesheet" href="/static/style.css?v=3">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z" fill="currentColor"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Cases and orders">
+    <div class="brand">
+      <span class="logo"><svg class="icon"><use href="#i-chat"/></svg></span>
+      <span class="brand-name">Support Console</span>
+      <button class="icon-btn drawer-close" data-close aria-label="Close menu"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <button class="btn btn-primary btn-block" id="new"><svg class="icon"><use href="#i-plus"/></svg>New case</button>
+    <div class="side-scroll">
+      <section id="casesSection" hidden>
+        <h2 class="label">Recent cases</h2>
+        <ul class="cases" id="cases"></ul>
+      </section>
+      <section>
+        <h2 class="label">Orders</h2>
+        <ul class="orders" id="orders"><li class="muted pad">Loading orders…</li></ul>
+      </section>
+    </div>
+    <div class="health" id="health"><span class="dot"></span><span id="healthText">Connecting…</span></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn only-small" data-open="sidebar" aria-label="Open cases and orders"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <div class="case-head">
+        <h1 id="caseTitle" dir="auto">New case</h1>
+        <span class="badge" id="caseState">Ready</span>
+      </div>
+      <button class="icon-btn" id="theme" aria-label="Switch light or dark theme"><svg class="icon"><use href="#i-theme"/></svg></button>
+      <button class="icon-btn only-medium" data-open="trace" aria-label="Open agent activity"><svg class="icon"><use href="#i-activity"/></svg></button>
+    </header>
+
+    <div class="scroll" id="scroll">
+      <div class="column">
+        <section class="welcome" id="welcome">
+          <h2>How can we help this customer?</h2>
+          <p>Ask about an order, a policy or a refund. Refunds always wait for a reviewer.</p>
+          <div class="suggestions" id="suggestions"></div>
+        </section>
+        <div class="messages" id="chat" role="log" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="dock">
+      <div class="column">
+        <section class="approval" id="approval" aria-labelledby="approvalTitle" hidden>
+          <div class="approval-body">
+            <h2 id="approvalTitle">Refund needs your review</h2>
+            <p id="approvalText"></p>
+          </div>
+          <div class="approval-amount" id="approvalAmount"></div>
+          <div class="approval-actions">
+            <button class="btn" id="no">Reject</button>
+            <button class="btn btn-primary" id="yes">Approve refund</button>
+          </div>
+        </section>
+        <form class="composer" id="form">
+          <textarea id="question" rows="1" maxlength="2000" dir="auto" placeholder="Write in English or Arabic…" aria-label="Message" required></textarea>
+          <button class="send" id="send" aria-label="Send message" disabled><svg class="icon"><use href="#i-send"/></svg></button>
+        </form>
+        <p class="fineprint">Demo data. Approving a refund updates the order record and moves no real money.</p>
+      </div>
+    </div>
+  </main>
+
+  <aside class="trace" id="trace" aria-label="Agent activity">
+    <div class="trace-head">
+      <h2>Agent activity</h2>
+      <button class="icon-btn drawer-close" data-close aria-label="Close agent activity"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="trace-scroll">
+      <section id="factsSection" hidden>
+        <h3 class="label">Remembered in this case</h3>
+        <dl class="facts" id="facts"></dl>
+      </section>
+      <div id="events"></div>
+    </div>
+  </aside>
+  <div class="backdrop" data-close></div>
+</div>
+<script src="/static/app.js?v=3"></script>
+</body>
+</html>

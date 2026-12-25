@@ -662,7 +662,7 @@ Potential production extensions include:
 - Live payment-provider integration
 - Live order and CRM integrations
 - Ticket creation and agent handoff
-- Multi-language support
+- More languages beyond English and Arabic
 - Streaming model responses
 - Admin and reviewer dashboards
 - Redis or managed cache
