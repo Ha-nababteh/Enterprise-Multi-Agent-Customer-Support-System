@@ -120,7 +120,7 @@ The detailed architecture diagram is available at [docs/Enterprise Multi-Agent S
 
 | Component | Responsibility |
 |---|---|
-| **Supervisor Agent** | Classifies intent, extracts order IDs, loads known facts, and searches thread-specific semantic memory |
+| **Supervisor Agent** | Classifies intent with the model and recent conversation (keywords are the fallback), extracts order IDs, loads known facts, and searches thread-specific semantic memory for memory questions |
 | **Order Agent** | Reads order status, amount, delivery state, and refund state from PostgreSQL |
 | **Policy Agent** | Retrieves relevant company policy passages from Pinecone |
 | **Approval Agent** | Pauses refund workflows until a human approves or rejects them |
