@@ -47,9 +47,9 @@ The project provides a browser-based support console and a FastAPI backend. It i
 
 ## Screenshots
 
-**Arabic conversation.** The assistant answers from the order database and company policies, and the right panel shows each agent step.
+**Arabic interface.** The assistant answers from the order database and company policies, and the activity panel shows each agent step. The interface switches between English and Arabic, including right-to-left layout.
 
-![Support console answering order and return policy questions in Arabic](docs/support-console-arabic.png)
+![Arabic support console answering order and return policy questions](docs/support-console-arabic.png)
 
 **Refund review.** The workflow pauses until a person approves or rejects the refund.
 
@@ -70,7 +70,7 @@ The project provides a browser-based support console and a FastAPI backend. It i
 - **Agent execution event tracing**
 - **FastAPI REST API**
 - **Responsive support console** with live agent activity, saved cases, and dark mode
-- **English and Arabic conversations**
+- **English and Arabic** conversations and interface
 - **GlassFlow Rius observability integration**
 - **Idempotent database and knowledge seeding**
 - **Docker support for the application runtime**

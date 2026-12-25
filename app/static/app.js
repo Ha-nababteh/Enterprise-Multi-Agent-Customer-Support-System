@@ -5,22 +5,15 @@ const app = document.querySelector('.app');
 const POLL_MS = 1200;
 const SLOW_MS = 20000;
 
-const SUGGESTIONS = [
-  ['Track an order', 'Where is ORD-1002?'],
-  ['Request a refund', 'Refund my order ORD-1006'],
-  ['Check the return window', 'How many days do I have to return an item?'],
-  ['Ask in Arabic', 'وين طلبي ORD-1003؟'],
-];
-const INTENTS = { status: 'Order status', refund: 'Refund request', policy: 'Policy question', memory: 'Question about this conversation', general: 'General question' };
-const DECISIONS = {
-  approved: ['Refund approved', 'ok'], rejected: ['Refund rejected', 'bad'],
-  already_refunded: ['Order was already refunded', 'warn'], needs_return_review: ['Needs a return review', 'warn'],
-};
+const DECISION_TONES = { approved: 'ok', rejected: 'bad', already_refunded: 'warn', needs_return_review: 'warn' };
 
 let current = null;            // thread id of the open case
 let approval = null;           // pending approval of the open case
 let openOrder = null;
 let events = [];
+let orders = null;             // null until loaded
+let facts = {};
+let online = null;             // null until the first health check
 const busy = new Map();        // thread id -> start time of the running request
 
 /* ---------- helpers ---------- */
@@ -46,10 +39,10 @@ async function api(path, body) {
   try {
     response = await fetch(path, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   } catch {
-    throw new Error('The server could not be reached. Check that it is running.');
+    throw new Error(t('unreachable'));
   }
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(response.status < 500 && typeof data?.detail === 'string' ? data.detail : 'Something went wrong while handling this. Try again.');
+  if (!response.ok) throw new Error(t(response.status === 409 ? 'conflict' : 'failed'));
   return data;
 }
 
@@ -94,7 +87,7 @@ function addMessage(role, text) {
 }
 
 function addError(message, retry) {
-  const button = el('button', { className: 'btn', type: 'button', textContent: 'Try again' });
+  const button = el('button', { className: 'btn', type: 'button', textContent: t('tryAgain') });
   const node = el('div', { className: 'msg error' }, el('div', { textContent: message }), button);
   button.onclick = () => { node.remove(); retry(); };
   $('chat').append(node);
@@ -106,10 +99,10 @@ function scrollDown() { $('scroll').scrollTop = $('scroll').scrollHeight; }
 /* ---------- rendering ---------- */
 
 function workingText() {
-  if (Date.now() - busy.get(current) > SLOW_MS) return 'This is taking longer than usual. Still working…';
+  if (Date.now() - busy.get(current) > SLOW_MS) return t('slow');
   const last = events.at(-1)?.kind;
-  if (!liveTurnStarted()) return 'Checking the message…';
-  return { supervisor: 'Looking up the details…', order_agent: 'Checking the order…', policy_agent: 'Writing the reply…', approval_decision: 'Recording the decision…' }[last] || 'Working…';
+  if (!liveTurnStarted()) return t('checkingMessage');
+  return t(TEXT[lang]['after_' + last] ? 'after_' + last : 'workingOn');
 }
 
 // Older turns stay in the trace, so only count events newer than this request.
@@ -134,31 +127,32 @@ function renderState() {
 
   $('approval').hidden = !approval;
   if (approval) {
-    $('approvalText').textContent = `${approval.order_id} is waiting for a decision before the customer gets an answer.`;
+    $('approvalText').textContent = t('approvalText', { id: approval.order_id });
     $('approvalAmount').textContent = money(approval.amount);
   }
   $('yes').disabled = $('no').disabled = isBusy;
 
   const input = $('question');
   input.disabled = Boolean(approval);
-  input.placeholder = approval ? 'Decide on the refund to continue…' : 'Write in English or Arabic…';
+  input.dir = input.value ? 'auto' : '';  // the placeholder follows the interface direction
+  input.placeholder = t(approval ? 'placeholderReview' : 'placeholder');
   $('send').disabled = isBusy || Boolean(approval) || !input.value.trim();
 
-  const [label, tone] = isBusy ? ['Working', 'info'] : approval ? ['Needs review', 'warn'] : hasChat ? ['Answered', 'ok'] : ['Ready', ''];
-  $('caseState').textContent = label;
+  const [label, tone] = isBusy ? ['working', 'info'] : approval ? ['needsReview', 'warn'] : hasChat ? ['answered', 'ok'] : ['ready', ''];
+  $('caseState').textContent = t(label);
   $('caseState').className = 'badge ' + tone;
   renderOrderActions();
 }
 
 function describe({ kind, detail }) {
   switch (kind) {
-    case 'supervisor': return ['Supervisor', [INTENTS[detail.intent] || detail.intent, ['status', 'refund'].includes(detail.intent) && detail.order_id].filter(Boolean).join(', '), ''];
-    case 'order_agent': return detail.found ? ['Order agent', `Found ${detail.order_id}`, ''] : ['Order agent', detail.order_id ? `${detail.order_id} does not exist` : 'No order number given', 'warn'];
-    case 'policy_agent': return ['Policy agent', `Found ${detail.matches} relevant policy passages`, ''];
-    case 'approval_decision': { const [text, tone] = DECISIONS[detail.decision] || [detail.decision, '']; return ['Human review', text, tone]; }
-    case 'answer_agent': return ['Answer agent', 'Reply ready', 'ok'];
-    case 'guardrail_blocked': return ['Guardrails', 'Message blocked as unsafe', 'bad'];
-    case 'error': return ['Error', detail.error_type || 'The workflow failed', 'bad'];
+    case 'supervisor': return [t('supervisor'), [t('intent_' + detail.intent), ['status', 'refund'].includes(detail.intent) && detail.order_id].filter(Boolean).join(lang === 'ar' ? '، ' : ', '), ''];
+    case 'order_agent': return [t('orderAgent'), t(detail.found ? 'orderFound' : detail.order_id ? 'orderMissing' : 'orderNone', { id: detail.order_id }), detail.found ? '' : 'warn'];
+    case 'policy_agent': return [t('policyAgent'), t('passages', { n: detail.matches }), ''];
+    case 'approval_decision': return [t('humanReview'), t('decision_' + detail.decision), DECISION_TONES[detail.decision]];
+    case 'answer_agent': return [t('answerAgent'), t('replyReady'), 'ok'];
+    case 'guardrail_blocked': return [t('guardrails'), t('blocked'), 'bad'];
+    case 'error': return [t('error'), t('workflowFailed'), 'bad'];
     default: return [kind.replaceAll('_', ' '), '', ''];
   }
 }
@@ -178,26 +172,25 @@ function renderEvents() {
   const nodes = turns.map(turn => el('div', { className: 'turn' }, ...turn.map((event, i) => {
     const seconds = i ? (new Date(event.created_at) - new Date(turn[i - 1].created_at)) / 1000 : 0;
     // The gap before a decision is the reviewer's time, not the agent's.
-    const time = i && event.kind !== 'approval_decision' ? `${seconds.toFixed(1)}s` : '';
+    const time = i && event.kind !== 'approval_decision' ? t('seconds', { n: seconds.toFixed(1) }) : '';
     return step(...describe(event), time);
   })));
 
   if (busy.has(current)) {
-    const live = step(liveTurnStarted() || approval ? 'Next step' : 'Guardrails', liveTurnStarted() || approval ? 'In progress' : 'Checking the message is safe', 'live');
+    const live = step(t(liveTurnStarted() || approval ? 'nextStep' : 'guardrails'), t(liveTurnStarted() || approval ? 'inProgress' : 'checkingSafe'), 'live');
     if ((liveTurnStarted() || approval) && nodes.length) nodes.at(-1).append(live);
     else nodes.push(el('div', { className: 'turn' }, live));
-  } else if (approval && nodes.length) nodes.at(-1).append(step('Human review', 'Waiting for a decision', 'warn live'));
+  } else if (approval && nodes.length) nodes.at(-1).append(step(t('humanReview'), t('waiting'), 'warn live'));
 
   // Newest turn first, so the current one is always in view.
-  $('events').replaceChildren(...(nodes.length ? nodes.reverse() : [el('p', { className: 'muted', textContent: 'Send a message to see which agents handle it, step by step.' })]));
+  $('events').replaceChildren(...(nodes.length ? nodes.reverse() : [el('p', { className: 'muted', textContent: t('traceEmpty') })]));
 }
 
-function renderFacts(facts) {
+function renderFacts() {
   const entries = Object.entries(facts);
   $('factsSection').hidden = !entries.length;
   $('facts').replaceChildren(...entries.flatMap(([key, value]) => {
-    const name = { order_id: 'Order', favorite_programming_language: 'Preferred language', notification_preference: 'Notifications' }[key] || key.replaceAll('_', ' ');
-    return [el('dt', { textContent: name[0].toUpperCase() + name.slice(1) }), el('dd', { textContent: value })];
+    return [el('dt', { textContent: t('fact_' + key) }), el('dd', {}, el('bdi', { textContent: value }))];
   }));
 }
 
@@ -209,7 +202,7 @@ function renderCases() {
     button.setAttribute('aria-current', item.id === current);
     return el('li', {}, button);
   }));
-  $('caseTitle').textContent = cases.find(item => item.id === current)?.title || 'New case';
+  $('caseTitle').textContent = cases.find(item => item.id === current)?.title || t('newCase');
 }
 
 /* ---------- data ---------- */
@@ -220,29 +213,31 @@ async function refreshTrace(id) {
     if (id !== current) return;
     events = rows;
     renderEvents();
-    renderFacts(memory.facts);
+    facts = memory.facts;
+    renderFacts();
     renderState();
   } catch { /* the trace is secondary; the chat reports real failures */ }
 }
 
 async function loadOrders() {
-  try {
-    const { orders } = await api('/api/orders');
-    $('orders').replaceChildren(...orders.map(orderItem));
-    renderOrderActions();
-  } catch {
-    $('orders').replaceChildren(el('li', { className: 'muted pad', textContent: 'Orders could not be loaded.' }));
-  }
+  try { ({ orders } = await api('/api/orders')); } catch { orders = []; }
+  renderOrders();
+}
+
+function renderOrders() {
+  if (!orders) return;
+  $('orders').replaceChildren(...(orders.length ? orders.map(orderItem) : [el('li', { className: 'muted pad', textContent: t('ordersFailed') })]));
+  renderOrderActions();
 }
 
 function orderItem(order) {
   const tone = order.refunded || order.status === 'Delivered' ? 'ok' : /delayed|lost/i.test(order.status) ? 'warn' : /cancel/i.test(order.status) ? 'bad' : 'info';
   const actions = el('div', { className: 'order-actions', hidden: openOrder !== order.id },
-    el('button', { className: 'btn', type: 'button', textContent: 'Check status', onclick: () => send(`What is the status of ${order.id}?`) }),
-    el('button', { className: 'btn', type: 'button', textContent: 'Request refund', onclick: () => send(`Refund my order ${order.id}`) }));
+    el('button', { className: 'btn', type: 'button', textContent: t('checkStatus'), onclick: () => send(t('askStatus', { id: order.id })) }),
+    el('button', { className: 'btn', type: 'button', textContent: t('requestRefund'), onclick: () => send(t('askRefund', { id: order.id })) }));
   const row = el('button', { className: 'order-row', type: 'button' },
     el('span', {}, el('span', { className: 'order-id', textContent: order.id }), el('span', { className: 'order-amount', textContent: money(order.amount) })),
-    el('span', { className: 'badge ' + tone, textContent: order.status }));
+    el('span', { className: 'badge ' + tone, textContent: TEXT[lang].orderStatus[order.status] || order.status }));
   row.setAttribute('aria-expanded', openOrder === order.id);
   row.onclick = () => {
     const open = actions.hidden;
@@ -261,10 +256,32 @@ function renderOrderActions() {
 }
 
 async function checkHealth() {
-  let ok = false;
-  try { ok = (await api('/api/health')).ok; } catch { /* shown as offline */ }
-  $('health').className = 'health ' + (ok ? 'ok' : 'bad');
-  $('healthText').textContent = ok ? 'Server connected' : 'Server offline';
+  try { online = (await api('/api/health')).ok; } catch { online = false; }
+  renderHealth();
+}
+
+function renderHealth() {
+  $('health').className = 'health ' + (online === null ? '' : online ? 'ok' : 'bad');
+  $('healthText').textContent = t(online === null ? 'connecting' : online ? 'connected' : 'offline');
+}
+
+function renderLanguage() {
+  const root = document.documentElement;
+  root.lang = lang;
+  root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = t('appName');
+  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t(node.dataset.text);
+  for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label', t(node.dataset.label));
+  $('lang').textContent = t('otherLanguage');
+  $('lang').lang = lang === 'ar' ? 'en' : 'ar';
+  $('suggestions').replaceChildren(...TEXT[lang].suggestions.map(([title, text]) =>
+    el('button', { type: 'button', onclick: () => send(text) }, el('b', { textContent: title }), el('span', { textContent: text }))));
+  renderOrders();
+  renderHealth();
+  renderCases();
+  renderFacts();
+  renderEvents();
+  renderState();
 }
 
 /* ---------- actions ---------- */
@@ -323,7 +340,8 @@ function reset(id) {
   eventsBefore = 0;
   store('current', id || '');
   $('chat').replaceChildren();
-  renderFacts({});
+  facts = {};
+  renderFacts();
   renderEvents();
   renderCases();
   renderState();
@@ -376,6 +394,11 @@ $('question').addEventListener('keydown', event => {
 $('yes').onclick = () => decide(true);
 $('no').onclick = () => decide(false);
 $('new').onclick = () => { reset(null); $('question').focus(); };
+$('lang').onclick = () => {
+  lang = lang === 'ar' ? 'en' : 'ar';
+  store('lang', lang);
+  renderLanguage();
+};
 $('theme').onclick = () => {
   const root = document.documentElement;
   root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -389,11 +412,9 @@ for (const button of document.querySelectorAll('[data-open]')) button.onclick = 
 for (const button of document.querySelectorAll('[data-close]')) button.onclick = closeDrawer;
 document.addEventListener('keydown', event => { if (event.key === 'Escape') closeDrawer(); });
 
-$('suggestions').append(...SUGGESTIONS.map(([title, text]) =>
-  el('button', { type: 'button', onclick: () => send(text) }, el('b', { textContent: title }), el('span', { dir: 'auto', textContent: text }))));
-
 let saved = null;
 try { saved = localStorage.getItem('current'); } catch { /* storage is optional */ }
+renderLanguage();
 if (saved) openCase(saved); else reset(null);
 loadOrders();
 checkHealth();
