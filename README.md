@@ -18,6 +18,7 @@ The project provides a browser-based support console and a FastAPI backend. It i
 
 ## Table of Contents
 
+- [Screenshots](#screenshots)
 - [Key Features](#key-features)
 - [System Architecture](#system-architecture)
 - [Agent and Workflow Overview](#agent-and-workflow-overview)
@@ -44,6 +45,18 @@ The project provides a browser-based support console and a FastAPI backend. It i
 
 ---
 
+## Screenshots
+
+**Arabic conversation.** The assistant answers from the order database and company policies, and the right panel shows each agent step.
+
+![Support console answering order and return policy questions in Arabic](docs/support-console-arabic.png)
+
+**Refund review.** The workflow pauses until a person approves or rejects the refund.
+
+![Refund of $210.00 for ORD-1010 waiting for approval](docs/support-console-approval.png)
+
+---
+
 ## Key Features
 
 - **Multi-agent orchestration** with LangGraph
@@ -56,7 +69,8 @@ The project provides a browser-based support console and a FastAPI backend. It i
 - **NeMo and deterministic input guardrails**
 - **Agent execution event tracing**
 - **FastAPI REST API**
-- **Responsive browser chat interface**
+- **Responsive support console** with live agent activity, saved cases, and dark mode
+- **English and Arabic conversations**
 - **GlassFlow Rius observability integration**
 - **Idempotent database and knowledge seeding**
 - **Docker support for the application runtime**
@@ -343,11 +357,11 @@ If startup validation fails, the server raises an error instead of silently cont
 
 ## Using the Support Console
 
-1. Open the customer console.
-2. Enter an order ID such as `ORD-1002`.
-3. Ask a status, policy, memory, or refund question.
-4. Select **Start new case** to reset the browser thread.
-5. When a refund requires review, use **Approve refund** or **Reject**.
+1. Open the support console.
+2. Ask a status, policy, memory, or refund question in English or Arabic, or select an order in the sidebar to check its status or request a refund.
+3. Follow each step in **Agent activity**.
+4. When a refund requires review, use **Approve refund** or **Reject**.
+5. Select **New case** to start another conversation. Earlier ones stay under **Recent cases** in the same browser.
 
 Example flow:
 
