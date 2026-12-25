@@ -1,5 +1,6 @@
 """PostgreSQL is the transactional source of truth; seed data is idempotent."""
 import json, uuid
+from functools import lru_cache
 from pathlib import Path
 import psycopg
 from psycopg.rows import dict_row
@@ -22,9 +23,9 @@ def init():
         c.execute('CREATE TABLE IF NOT EXISTS refund_requests(id UUID PRIMARY KEY,thread_id TEXT NOT NULL,order_id TEXT NOT NULL,decision TEXT NOT NULL,amount NUMERIC(12,2) NOT NULL,created_at TIMESTAMPTZ DEFAULT now(),decided_at TIMESTAMPTZ)')
         c.execute('CREATE TABLE IF NOT EXISTS memory_facts(thread_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TIMESTAMPTZ DEFAULT now(), PRIMARY KEY(thread_id,key))')
         c.execute('CREATE TABLE IF NOT EXISTS knowledge_documents(id TEXT PRIMARY KEY,title TEXT,body TEXT,created_at TIMESTAMPTZ DEFAULT now())')
-        for o in json.loads((DATA/'orders.json').read_text()):
+        for o in json.loads((DATA/'orders.json').read_text(encoding='utf-8')):
             c.execute('INSERT INTO orders(id,customer,status,amount,delivered,refunded) VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT (id) DO NOTHING',(o['id'],o['customer'],o['status'],o['amount'],o['delivered'],o['refunded']))
-        for d in json.loads((DATA/'policies.json').read_text()):
+        for d in json.loads((DATA/'policies.json').read_text(encoding='utf-8')):
             c.execute('INSERT INTO knowledge_documents(id,title,body) VALUES(%s,%s,%s) ON CONFLICT (id) DO NOTHING',(d['id'],d['title'],d['text']))
 
 
@@ -42,6 +43,17 @@ def history(thread,limit=12):
 
 def policies():
     with connect() as c:return c.execute('SELECT id,title,body FROM knowledge_documents ORDER BY id').fetchall()
+
+
+@lru_cache(maxsize=1)
+def _policy_translations():
+    docs=json.loads((DATA/'policies.json').read_text(encoding='utf-8'))
+    return {(d['title'],d['text']):{'title_ar':d['title_ar'],'text_ar':d['text_ar']} for d in docs if d.get('text_ar')}
+
+
+def policy_translation(title,text):
+    # Matched on the full English text, so an edited policy never shows an outdated translation.
+    return _policy_translations().get((title,text),{})
 
 
 def get_order(order_id):

@@ -114,6 +114,12 @@ def approve(req: ApprovalRequest):
     return result
 
 
+@app.get('/api/approval/{thread_id}')
+def pending_approval(thread_id: str):
+    # Read from the paused workflow, so a reloaded page shows the reviewer the same details.
+    return {'approval': view(thread_id).get('approval')}
+
+
 @app.get('/api/events/{thread_id}')
 def events(thread_id: str):
     with connect() as c:

@@ -51,7 +51,7 @@ The project provides a browser-based support console and a FastAPI backend. It i
 
 ![Arabic support console answering order and return policy questions](docs/support-console-arabic.png)
 
-**Refund review.** The workflow pauses until a person approves or rejects the refund.
+**Refund review.** The workflow pauses until a person approves or rejects the refund. The card shows the order status, advice based on company policy, and the policy text.
 
 ![Refund of $210.00 for ORD-1010 waiting for approval](docs/support-console-approval.png)
 
@@ -444,6 +444,7 @@ Approval-required response:
 | `GET` | `/api/history/{thread_id}` | Conversation history |
 | `GET` | `/api/memory/{thread_id}` | Explicitly extracted facts for a thread |
 | `GET` | `/api/events/{thread_id}` | Agent execution event trace |
+| `GET` | `/api/approval/{thread_id}` | Pending refund approval with the relevant policies, or `null` |
 | `GET` | `/api/refund-requests/{thread_id}` | Refund requests and decisions |
 
 The orders, memory, refund, and history endpoints expose teaching/demo data without authentication. They must be protected before deployment to an internet-facing environment.
@@ -617,7 +618,7 @@ For reliable verification, test:
 Before production deployment:
 
 - Add authentication and role-based reviewer authorization
-- Protect `/api/orders`, `/api/memory`, `/api/history`, `/api/refund-requests`, and `/api/events`
+- Protect `/api/orders`, `/api/approval`, `/api/memory`, `/api/history`, `/api/refund-requests`, and `/api/events`
 - Use HTTPS and a secret manager
 - Restrict database and Pinecone network access
 - Configure CORS for approved frontend origins

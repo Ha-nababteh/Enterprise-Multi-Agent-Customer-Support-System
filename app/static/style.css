@@ -110,6 +110,13 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .approval h2 { font-size: 16px; font-weight: var(--strong); }
 .approval p { color: var(--muted); font-size: 14px; }
 .approval-amount { font-size: 24px; font-weight: var(--strong); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.approval .guidance { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; margin-top: 8px; color: var(--text); }
+.badge.review { background: var(--raised); color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn-line); }
+.approval-policies { grid-column: 1 / -1; min-width: 0; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--warn-line); }
+.approval-policies h3 { margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.policies { max-height: min(230px, 28vh); overflow-y: auto; padding-inline-end: 6px; }
+.policy + .policy { margin-top: 10px; }
+.policy h4 { margin: 0; font-size: 14px; font-weight: 600; }
 .approval-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .composer { display: flex; align-items: flex-end; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 15px; background: var(--raised); box-shadow: var(--shadow); }
 .composer:focus-within { border-color: var(--accent); }
@@ -165,6 +172,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .suggestions { grid-template-columns: 1fr; }
   .msg.user { max-width: 88%; }
   .approval-actions .btn { flex: 1; }
+  .policies { max-height: 18vh; }
   .composer textarea { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {

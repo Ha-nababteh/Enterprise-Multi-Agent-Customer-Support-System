@@ -98,6 +98,31 @@ function scrollDown() { $('scroll').scrollTop = $('scroll').scrollHeight; }
 
 /* ---------- rendering ---------- */
 
+// Drawn only when the approval or language changes, so polling never resets its scroll.
+const SUPPORTED = ['delayed', 'lost', 'processing'];  // the policies allow a refund or cancellation request
+let drawnPolicies = null;
+function renderPolicies() {
+  const key = approval && approval.request_id + lang;
+  if (key === drawnPolicies) return;
+  drawnPolicies = key;
+  const policies = approval?.policies || [];
+  $('policySection').hidden = !policies.length;
+  $('policies').replaceChildren(...policies.map(policy => {
+    const arabic = lang === 'ar' && policy.text_ar;
+    return el('div', { className: 'policy', lang: arabic ? 'ar' : 'en', dir: arabic ? 'rtl' : 'ltr' },
+      el('h4', { textContent: arabic ? policy.title_ar : policy.title }), el('p', { textContent: arabic ? policy.text_ar : policy.text }));
+  }));
+  const guidance = approval?.guidance;
+  $('guidance').hidden = !guidance;
+  if (guidance) {
+    const supported = SUPPORTED.includes(guidance);
+    $('guidanceBadge').textContent = t(supported ? 'guidanceSupported' : 'guidanceCheck');
+    $('guidanceBadge').className = 'badge ' + (supported ? 'ok' : 'review');
+    $('guidanceText').textContent = t('guidance_' + guidance);
+  }
+  $('policies').scrollTop = 0;
+}
+
 function workingText() {
   if (Date.now() - busy.get(current) > SLOW_MS) return t('slow');
   const last = events.at(-1)?.kind;
@@ -126,8 +151,10 @@ function renderState() {
   } else working?.remove();
 
   $('approval').hidden = !approval;
+  renderPolicies();
   if (approval) {
-    $('approvalText').textContent = t('approvalText', { id: approval.order_id });
+    const status = approval.order_status;
+    $('approvalText').textContent = t(status ? 'approvalText' : 'approvalTextShort', { id: approval.order_id, status: TEXT[lang].orderStatus[status] || status });
     $('approvalAmount').textContent = money(approval.amount);
   }
   $('yes').disabled = $('no').disabled = isBusy;
@@ -351,11 +378,11 @@ function reset(id) {
 async function openCase(id) {
   reset(id);
   try {
-    const [messages, refunds] = await Promise.all([api('/api/history/' + enc(id)), api('/api/refund-requests/' + enc(id))]);
+    const [messages, pending] = await Promise.all([api('/api/history/' + enc(id)), api('/api/approval/' + enc(id))]);
     if (id !== current) return;
     $('chat').replaceChildren();
     for (const message of messages) addMessage(message.role === 'user' ? 'user' : 'ai', message.content);
-    approval = refunds.find(item => item.decision === 'pending') || null;
+    approval = pending.approval;
     renderState();
     scrollDown();
     refreshTrace(id);

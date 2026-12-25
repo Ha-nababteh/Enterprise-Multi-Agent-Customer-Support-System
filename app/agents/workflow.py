@@ -4,7 +4,7 @@ from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
 from langgraph.types import interrupt
 import rius
-from app.db import get_order, event, facts, history, record_refund_request, decide_refund_request
+from app.db import get_order, policy_translation, event, facts, history, record_refund_request, decide_refund_request
 from app.services.memory import search_policies, search_memories
 from app.services.facts import memory_question
 from app.services.language import find_order_id, is_arabic, normalize
@@ -26,6 +26,11 @@ _INTENTS_AR = [(intent, re.compile(pattern)) for intent, pattern in (
 
 STATUS_AR = {'Delivered': 'تم التوصيل', 'Delayed': 'متأخر', 'In transit': 'في الطريق', 'Cancelled': 'ملغي',
              'Processing': 'قيد التجهيز', 'Lost in transit': 'مفقود أثناء الشحن', 'Refund approved': 'تمت الموافقة على الاسترداد'}
+
+# Advice for the reviewer, from the refund, shipping and cancellation policies.
+# It never decides: every refund still needs a person.
+GUIDANCE = {'Delayed': 'delayed', 'Lost in transit': 'lost', 'Processing': 'processing',
+            'In transit': 'in_transit', 'Cancelled': 'cancelled'}
 
 # Fixed replies: (English, Arabic).
 REPLIES = {
@@ -50,6 +55,7 @@ class State(TypedDict, total=False):
     intent: str
     order: dict | None
     policy: str
+    passages: list[str]
     policy_source: str
     decision: str
     answer: str
@@ -98,7 +104,7 @@ def supervisor(s):
     memories = search_memories(tid, q)
     event(tid, 'supervisor', {'intent': intent, 'order_id': oid, 'memories_found': len(memories)})
     return {'intent': intent, 'order_id': oid, 'known_facts': known, 'memories': memories,
-            'order': None, 'policy': '', 'decision': '', 'answer': ''}
+            'order': None, 'policy': '', 'passages': [], 'decision': '', 'answer': ''}
 
 
 
@@ -110,9 +116,13 @@ def order_agent(s):
 
 @rius.observe
 def policy_agent(s):
-    passages = search_policies(s['question'])
+    query = s['question']
+    # A refund message rarely says why, so search by what happened to the order.
+    if s['intent'] == 'refund' and s.get('order'):
+        query = f"Refund request for an order with status: {s['order']['status']}"
+    passages = search_policies(query)
     event(s['thread_id'], 'policy_agent', {'source': 'pinecone', 'matches': len(passages)})
-    return {'policy': '\n\n'.join(passages), 'policy_source': 'pinecone'}
+    return {'policy': '\n\n'.join(passages), 'passages': passages, 'policy_source': 'pinecone'}
 
 def route(s):
     return 'order_agent' if s['intent'] in ('refund', 'status') else ('policy_agent' if s['intent']=='policy' else 'answer_agent')
@@ -129,8 +139,14 @@ def approval_agent(s):
     if order['refunded']: return {'decision': 'already_refunded'}
     if order['delivered']: return {'decision': 'needs_return_review'}
     request_id = record_refund_request(s['thread_id'],s['order_id'],order['amount'])
+    # Each passage is stored as "title\nbody". The two closest are enough to decide on.
+    policies = []
+    for passage in (s.get('passages') or [])[:2]:
+        title, _, text = passage.partition('\n')
+        policies.append({'title': title, 'text': text, **policy_translation(title, text)})
     decision = interrupt({'type': 'refund_approval', 'request_id': request_id, 'order_id': s['order_id'],
-        'amount': order['amount'], 'reason': 'A human reviewer must approve this refund request.'})
+        'amount': order['amount'], 'order_status': order['status'], 'policies': policies,
+        'guidance': GUIDANCE.get(order['status'], 'unknown'), 'reason': 'A human reviewer must approve this refund request.'})
     approved = isinstance(decision, dict) and decision.get('approved') is True
     outcome = decide_refund_request(request_id, approved)
     event(s['thread_id'], 'approval_decision', {'decision': outcome, 'order_id': s['order_id']})

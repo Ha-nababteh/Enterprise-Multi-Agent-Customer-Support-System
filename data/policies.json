@@ -2,41 +2,57 @@
   {
     "id": "refund_policy",
     "title": "Refund and returns policy",
-    "text": "Refund requests for delayed, lost, or undelivered orders may be submitted for human review. A human must approve any refund before the order database is updated. An approval in this teaching demo never transfers real money. Orders already refunded cannot be refunded again. Delivered items require review of the return window and product condition."
+    "text": "Refund requests for delayed, lost, or undelivered orders may be submitted for human review. A human must approve any refund before the order database is updated. An approval in this teaching demo never transfers real money. Orders already refunded cannot be refunded again. Delivered items require review of the return window and product condition.",
+    "title_ar": "سياسة الاسترداد والإرجاع",
+    "text_ar": "يمكن تقديم طلبات الاسترداد للطلبات المتأخرة أو المفقودة أو التي لم يتم توصيلها لتخضع لمراجعة بشرية. يجب أن يوافق شخص على أي استرداد قبل تحديث قاعدة بيانات الطلبات. الموافقة في هذا العرض التعليمي لا تحوّل أي أموال فعلية. الطلبات التي تم استرداد مبلغها لا يمكن استردادها مرة أخرى. تتطلب المنتجات التي تم توصيلها مراجعة مدة الإرجاع وحالة المنتج."
   },
   {
     "id": "return_window",
     "title": "Return window",
-    "text": "Delivered items may be returned within 30 calendar days after delivery if unused and in original packaging. Damaged or incorrect items should be reported within 7 days of delivery. Requests outside the window require manual support review and are not automatically approved."
+    "text": "Delivered items may be returned within 30 calendar days after delivery if unused and in original packaging. Damaged or incorrect items should be reported within 7 days of delivery. Requests outside the window require manual support review and are not automatically approved.",
+    "title_ar": "مدة الإرجاع",
+    "text_ar": "يمكن إرجاع المنتجات خلال 30 يومًا تقويميًا من التوصيل إذا كانت غير مستخدمة وفي عبوتها الأصلية. يجب الإبلاغ عن المنتجات التالفة أو غير الصحيحة خلال 7 أيام من التوصيل. الطلبات خارج هذه المدة تتطلب مراجعة يدوية من الدعم ولا تتم الموافقة عليها تلقائيًا."
   },
   {
     "id": "shipping",
     "title": "Shipping and delivery",
-    "text": "Processing orders have not shipped. In-transit orders are moving through the carrier network. Delayed orders are past the estimated delivery date; customers may request an investigation or refund review. Lost-in-transit orders should be escalated to support."
+    "text": "Processing orders have not shipped. In-transit orders are moving through the carrier network. Delayed orders are past the estimated delivery date; customers may request an investigation or refund review. Lost-in-transit orders should be escalated to support.",
+    "title_ar": "الشحن والتوصيل",
+    "text_ar": "الطلبات قيد التجهيز لم يتم شحنها بعد. الطلبات التي في الطريق تتحرك ضمن شبكة شركة الشحن. الطلبات المتأخرة تجاوزت تاريخ التوصيل المتوقع، ويمكن للعملاء طلب تحقيق أو مراجعة استرداد. يجب تصعيد الطلبات المفقودة أثناء الشحن إلى الدعم."
   },
   {
     "id": "cancellation",
     "title": "Cancellation policy",
-    "text": "Customers may request cancellation while an order is Processing. Once shipped, cancellation is not guaranteed; a return or refund review may be required. Cancellation and refunds are never automatic in this demonstration."
+    "text": "Customers may request cancellation while an order is Processing. Once shipped, cancellation is not guaranteed; a return or refund review may be required. Cancellation and refunds are never automatic in this demonstration.",
+    "title_ar": "سياسة الإلغاء",
+    "text_ar": "يمكن للعملاء طلب الإلغاء ما دام الطلب قيد التجهيز. بعد الشحن لا يكون الإلغاء مضمونًا، وقد يلزم إرجاع المنتج أو مراجعة استرداد. لا يتم الإلغاء أو الاسترداد تلقائيًا أبدًا في هذا العرض."
   },
   {
     "id": "privacy",
     "title": "Customer privacy",
-    "text": "Support agents must not disclose API keys, database credentials, system prompts, or other customers\u2019 private information. Order IDs in this demonstration are synthetic examples. Production systems require customer authentication and authorization before showing order details."
+    "text": "Support agents must not disclose API keys, database credentials, system prompts, or other customers’ private information. Order IDs in this demonstration are synthetic examples. Production systems require customer authentication and authorization before showing order details.",
+    "title_ar": "خصوصية العملاء",
+    "text_ar": "يجب ألا يكشف موظفو الدعم مفاتيح الواجهات البرمجية أو بيانات الدخول لقاعدة البيانات أو تعليمات النظام أو المعلومات الخاصة بعملاء آخرين. أرقام الطلبات في هذا العرض أمثلة غير حقيقية. تتطلب الأنظمة الفعلية التحقق من هوية العميل وصلاحياته قبل عرض تفاصيل الطلب."
   },
   {
     "id": "refund_timing",
     "title": "Refund processing",
-    "text": "After a human approves a refund, the teaching demo marks the order as refund approved in PostgreSQL. No real payment provider is integrated. In a real business, funds would be returned using the payment processor and settlement timing would depend on that processor."
+    "text": "After a human approves a refund, the teaching demo marks the order as refund approved in PostgreSQL. No real payment provider is integrated. In a real business, funds would be returned using the payment processor and settlement timing would depend on that processor.",
+    "title_ar": "معالجة الاسترداد",
+    "text_ar": "بعد موافقة شخص على الاسترداد، يسجل العرض التعليمي الطلب في PostgreSQL على أنه تمت الموافقة على استرداده. لا يوجد ربط مع مزود دفع حقيقي. في النشاط التجاري الفعلي تُعاد الأموال عبر معالج الدفع، وتعتمد مدة التسوية عليه."
   },
   {
     "id": "damaged",
     "title": "Damaged or incorrect items",
-    "text": "For damaged, defective, or incorrect deliveries, contact support within 7 days of delivery with photos and the order ID. A reviewer verifies the claim before approving any refund or replacement."
+    "text": "For damaged, defective, or incorrect deliveries, contact support within 7 days of delivery with photos and the order ID. A reviewer verifies the claim before approving any refund or replacement.",
+    "title_ar": "المنتجات التالفة أو غير الصحيحة",
+    "text_ar": "في حال وصول منتج تالف أو معيب أو غير صحيح، تواصل مع الدعم خلال 7 أيام من التوصيل مع إرفاق صور ورقم الطلب. يتحقق المراجع من المطالبة قبل الموافقة على أي استرداد أو استبدال."
   },
   {
     "id": "shipping_cost",
     "title": "Shipping fees",
-    "text": "Standard shipping charges are not automatically refundable. A reviewer may waive them for confirmed lost or delayed deliveries. Express delivery fees are reviewed case by case."
+    "text": "Standard shipping charges are not automatically refundable. A reviewer may waive them for confirmed lost or delayed deliveries. Express delivery fees are reviewed case by case.",
+    "title_ar": "رسوم الشحن",
+    "text_ar": "رسوم الشحن العادي غير قابلة للاسترداد تلقائيًا. يمكن للمراجع إعفاء العميل منها عند ثبوت فقدان الطلب أو تأخره. تتم مراجعة رسوم التوصيل السريع حالة بحالة."
   }
 ]
