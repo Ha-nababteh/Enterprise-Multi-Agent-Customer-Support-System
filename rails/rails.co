@@ -1,0 +1,5 @@
+# "self check input" comes from the NeMo library. Do not redefine it here: the
+# action's return type changes between versions, and a stale check never blocks.
+
+define bot refuse to respond
+  "I cannot help with that request."
