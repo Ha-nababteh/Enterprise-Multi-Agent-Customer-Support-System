@@ -12,7 +12,6 @@ The project has two web pages and a FastAPI backend: customers chat on one page,
 [![AWS Bedrock](https://img.shields.io/badge/AWS-Bedrock-FF9900?logo=amazonaws&logoColor=white)](https://aws.amazon.com/bedrock/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Transactional-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Pinecone](https://img.shields.io/badge/Pinecone-Vector%20Database-000000)](https://www.pinecone.io/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ---
 
@@ -41,7 +40,6 @@ The project has two web pages and a FastAPI backend: customers chat on one page,
 - [Roadmap](#roadmap)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
-- [License](#license)
 
 ---
 
@@ -219,7 +217,6 @@ Enterprise-Multi-Agent-Customer-Support-System/
 │   └── rails.co                 # NeMo input flow
 ├── tests/                       # Offline automated tests
 ├── Dockerfile
-├── LICENSE
 ├── README.md
 ├── requirements.txt
 ├── requirements-dev.txt         # Adds the test tools
@@ -768,9 +765,3 @@ Contributions are welcome.
 6. Open a pull request with a clear summary and verification steps.
 
 Do not include credentials, private customer data, or real payment information in issues or pull requests.
-
----
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
