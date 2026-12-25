@@ -26,7 +26,7 @@ def init():
         for o in json.loads((DATA/'orders.json').read_text(encoding='utf-8')):
             c.execute('INSERT INTO orders(id,customer,status,amount,delivered,refunded) VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT (id) DO NOTHING',(o['id'],o['customer'],o['status'],o['amount'],o['delivered'],o['refunded']))
         for d in json.loads((DATA/'policies.json').read_text(encoding='utf-8')):
-            c.execute('INSERT INTO knowledge_documents(id,title,body) VALUES(%s,%s,%s) ON CONFLICT (id) DO NOTHING',(d['id'],d['title'],d['text']))
+            c.execute('INSERT INTO knowledge_documents(id,title,body) VALUES(%s,%s,%s) ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title,body=EXCLUDED.body',(d['id'],d['title'],d['text']))
 
 
 def event(thread,kind,detail):

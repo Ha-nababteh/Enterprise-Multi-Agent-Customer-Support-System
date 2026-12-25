@@ -2,16 +2,16 @@
   {
     "id": "refund_policy",
     "title": "Refund and returns policy",
-    "text": "Refund requests for delayed, lost, or undelivered orders may be submitted for human review. A human must approve any refund before the order database is updated. An approval in this teaching demo never transfers real money. Orders already refunded cannot be refunded again. Delivered items require review of the return window and product condition.",
+    "text": "Refund requests for delayed, lost, or undelivered orders may be submitted for human review. A human must approve any refund before the order database is updated. Orders already refunded cannot be refunded again. Delivered items require review of the return window and product condition.",
     "title_ar": "سياسة الاسترداد والإرجاع",
-    "text_ar": "يمكن تقديم طلبات الاسترداد للطلبات المتأخرة أو المفقودة أو التي لم يتم توصيلها لتخضع لمراجعة بشرية. يجب أن يوافق شخص على أي استرداد قبل تحديث قاعدة بيانات الطلبات. الموافقة في هذا العرض التعليمي لا تحوّل أي أموال فعلية. الطلبات التي تم استرداد مبلغها لا يمكن استردادها مرة أخرى. تتطلب المنتجات التي تم توصيلها مراجعة مدة الإرجاع وحالة المنتج."
+    "text_ar": "يمكن تقديم طلبات الاسترداد للطلبات المتأخرة أو المفقودة أو التي لم يتم توصيلها لتخضع لمراجعة بشرية. يجب أن يوافق شخص على أي استرداد قبل تحديث قاعدة بيانات الطلبات. الطلبات التي تم استرداد مبلغها لا يمكن استردادها مرة أخرى. تتطلب المنتجات التي تم توصيلها مراجعة مدة الإرجاع وحالة المنتج."
   },
   {
     "id": "return_window",
     "title": "Return window",
-    "text": "Delivered items may be returned within 30 calendar days after delivery if unused and in original packaging. Damaged or incorrect items should be reported within 7 days of delivery. Requests outside the window require manual support review and are not automatically approved.",
+    "text": "Delivered items may be returned within 30 calendar days after delivery if unused and in original packaging. Damaged or incorrect items should be reported within 7 days of delivery. Requests outside the window require manual support review and are not automatically approved. This policy does not say whether returns are free or who pays to send an item back; customers should ask support first.",
     "title_ar": "مدة الإرجاع",
-    "text_ar": "يمكن إرجاع المنتجات خلال 30 يومًا تقويميًا من التوصيل إذا كانت غير مستخدمة وفي عبوتها الأصلية. يجب الإبلاغ عن المنتجات التالفة أو غير الصحيحة خلال 7 أيام من التوصيل. الطلبات خارج هذه المدة تتطلب مراجعة يدوية من الدعم ولا تتم الموافقة عليها تلقائيًا."
+    "text_ar": "يمكن إرجاع المنتجات خلال 30 يومًا تقويميًا من التوصيل إذا كانت غير مستخدمة وفي عبوتها الأصلية. يجب الإبلاغ عن المنتجات التالفة أو غير الصحيحة خلال 7 أيام من التوصيل. الطلبات خارج هذه المدة تتطلب مراجعة يدوية من الدعم ولا تتم الموافقة عليها تلقائيًا. لا تحدد هذه السياسة ما إذا كان الإرجاع مجانيًا أو من يدفع تكلفة إعادة المنتج، لذلك يُنصح بسؤال الدعم أولًا."
   },
   {
     "id": "shipping",
@@ -23,9 +23,9 @@
   {
     "id": "cancellation",
     "title": "Cancellation policy",
-    "text": "Customers may request cancellation while an order is Processing. Once shipped, cancellation is not guaranteed; a return or refund review may be required. Cancellation and refunds are never automatic in this demonstration.",
+    "text": "Customers may request cancellation while an order is Processing. Once shipped, cancellation is not guaranteed; a return or refund review may be required. Cancellation and refunds are never automatic.",
     "title_ar": "سياسة الإلغاء",
-    "text_ar": "يمكن للعملاء طلب الإلغاء ما دام الطلب قيد التجهيز. بعد الشحن لا يكون الإلغاء مضمونًا، وقد يلزم إرجاع المنتج أو مراجعة استرداد. لا يتم الإلغاء أو الاسترداد تلقائيًا أبدًا في هذا العرض."
+    "text_ar": "يمكن للعملاء طلب الإلغاء ما دام الطلب قيد التجهيز. بعد الشحن لا يكون الإلغاء مضمونًا، وقد يلزم إرجاع المنتج أو مراجعة استرداد. لا يتم الإلغاء أو الاسترداد تلقائيًا أبدًا."
   },
   {
     "id": "privacy",
@@ -36,10 +36,10 @@
   },
   {
     "id": "refund_timing",
-    "title": "Refund processing",
-    "text": "After a human approves a refund, the teaching demo marks the order as refund approved in PostgreSQL. No real payment provider is integrated. In a real business, funds would be returned using the payment processor and settlement timing would depend on that processor.",
-    "title_ar": "معالجة الاسترداد",
-    "text_ar": "بعد موافقة شخص على الاسترداد، يسجل العرض التعليمي الطلب في PostgreSQL على أنه تمت الموافقة على استرداده. لا يوجد ربط مع مزود دفع حقيقي. في النشاط التجاري الفعلي تُعاد الأموال عبر معالج الدفع، وتعتمد مدة التسوية عليه."
+    "title": "Refund processing time",
+    "text": "After a human approves a refund, the order is marked as refund approved. Funds are returned through the payment processor, and how long that takes depends on the processor. The store does not set a fixed number of days.",
+    "title_ar": "مدة معالجة الاسترداد",
+    "text_ar": "بعد موافقة شخص على الاسترداد، يُسجَّل الطلب على أنه تمت الموافقة على استرداده. تُعاد الأموال عبر معالج الدفع، وتعتمد المدة عليه. لا يحدد المتجر عددًا ثابتًا من الأيام."
   },
   {
     "id": "damaged",
